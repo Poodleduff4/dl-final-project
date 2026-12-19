@@ -1,0 +1,105 @@
+\section{Experimental Setup}
+\label{sec:experiments}
+
+\subsection{Dataset}
+SICAPv2~\cite{silva2020sicapv2} contains 155 H\&E whole-slide images of prostate
+biopsies from 95 patients, tiled into $512\times512$ patches at $10\times$
+magnification with 50\% overlap (18{,}783 patches in total). Patch labels
+(non-cancerous (NC), Gleason grade 3 (G3), G4, G5) come from majority voting over
+pixel-level annotations. We use the official patient-level split
+(Table~\ref{tab:data}); the four validation folds (\texttt{val1}--\texttt{val4})
+are used only for hyperparameter selection.
+
+\begin{table}[t]
+\centering
+\caption{SICAPv2 patch counts on the official split.}
+\label{tab:data}
+\begin{tabular}{lrrrrr}
+\toprule
+Split & NC & G3 & G4 & G5 & Total \\
+\midrule
+SSL (unlabelled) & \multicolumn{4}{c}{--} & ${\sim}$14{,}800 \\
+Train (labelled) & 3{,}773 & 1{,}829 & 3{,}641 & 716 & 9{,}959 \\
+Test             &   644   &   393   &   853   & 232 & 2{,}122 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Leakage control}
+The SSL pool contains every patch \emph{except} those from test-set patients,
+including ${\sim}$6.7k patches that do not appear in any labelled sheet. Test
+patients are therefore never seen in any stage of training.
+\note{The \texttt{val1} patients \emph{are} in the SSL pool, so validation numbers
+may be slightly optimistic. State this as a limitation.}
+
+\subsection{Implementation Details}
+\begin{table}[t]
+\centering
+\caption{Training hyperparameters.}
+\label{tab:hparams}
+\begin{tabular}{lll}
+\toprule
+ & DINO pretraining & Fine-tuning \\
+\midrule
+Backbone        & ViT-S/16 (random init) & SSL teacher \\
+Epochs          & 300 (10 warm-up) & 50 (5 warm-up) \\
+Batch size      & 96 & 64 \\
+Optimiser       & AdamW & AdamW \\
+Base LR         & $5\times10^{-4}$ (cosine) & $1.25\times10^{-4}$ \\
+Weight decay    & $0.04 \to 0.4$ & 0.05 \\
+Teacher temp.   & $0.04 \to 0.07$ (30 ep.) & -- \\
+Student temp.   & 0.1 & -- \\
+Teacher EMA     & $0.996 \to 1$ & -- \\
+Drop path       & 0.1 & 0.1 \\
+Grad.\ clip     & 3.0 & -- \\
+Other           & KoLeo $\beta{=}0.1$ & layer decay 0.65, LS 0.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All models are implemented in PyTorch with \texttt{timm}. Pretraining takes
+${\sim}$73\,s per epoch (${\sim}$6\,h in total) on a single \todo{GPU model}.
+\todo{Fine-tuning wall-clock time; random seeds.}
+
+\subsection{Baselines}
+Every initialisation is fine-tuned with the same recipe as our model
+(Table~\ref{tab:hparams}: 50 epochs, batch 64, $224\times224$ input, drop path 0.1,
+label smoothing 0.1, class-weighted cross-entropy), and the last epoch is reported.
+\begin{itemize}
+  \item \textbf{Random init:} ViT-S/16 trained from scratch on the labelled training
+        set only. Layer decay is set to 1.0, since there are no pretrained layers to
+        protect.
+  \item \textbf{ImageNet supervised:} DeiT-S~\cite{touvron2021deit} weights, a supervised ImageNet-1k
+        ViT-S/16 with the same architecture and input normalisation as our backbone.
+        Layer decay 0.65, as for DINO.
+  \item \textbf{MoCo~v3 (contrastive):} MoCo~v3~\cite{chen2021mocov3} pretrained on
+        the same unlabelled pool with the same ViT-S/16 backbone, batch size (96,
+        i.e.\ 95 in-batch negatives per query), 300 epochs and histology
+        augmentations as DINO, using two $224^2$ views, temperature 0.2 and a frozen
+        random patch embedding. A small fine-tuning sweep on \texttt{val1} (LP-FT,
+        layer decay $\{0.75, 1.0\}$, $2\times$ learning rate, and LP-FT with layer
+        decay 0.75) gave no meaningful macro-F1 gain over the shared recipe
+        (best 0.589 vs.\ 0.588), so the shared recipe is kept.
+\end{itemize}
+The random and ImageNet baselines were not given their own hyperparameter search.
+
+\subsection{Variants and Ablations}
+\label{sec:variants}
+On top of the DINO-initialised model we evaluate:
+\begin{itemize}
+  \item \textbf{KoLeo ablation:} DINO pretraining repeated with $\beta=0$, all other
+        settings identical, then fine-tuned with the same recipe.
+  \item \textbf{G5 decision bias:} a constant added to the G5 log-probability,
+        grid-searched over $[-2, 4]$ to maximise macro-F1 on the \texttt{val1} fold.
+        This needs a separate fine-tune on the \texttt{val1} training split, so the
+        test set is never used for tuning.
+  \item \textbf{Higher input resolution:} fine-tuning at $448\times448$ (patches
+        resized from 512 instead of to 224), with otherwise identical
+        hyperparameters.
+\end{itemize}
+
+\subsection{Metrics}
+Accuracy, macro-averaged F1, quadratic weighted kappa (QWK), which accounts for
+the ordinal structure of Gleason grades, balanced accuracy (mean per-class recall)
+and per-class recall. Results are reported at the last training epoch, so the test
+set is never used for checkpoint selection.

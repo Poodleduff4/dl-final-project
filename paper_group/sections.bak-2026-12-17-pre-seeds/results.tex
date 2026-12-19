@@ -1,0 +1,265 @@
+\section{Results}
+\label{sec:results}
+
+All numbers are from single, unseeded runs, so we do not interpret small differences
+between models.
+
+\subsection{Comparison of Initialisations}
+\begin{table}[t]
+\centering
+\caption{Test results on the SICAPv2 official split (2{,}122 patches).
+FT: fine-tune; Bal.: balanced accuracy.
+\todo{mean $\pm$ std over seeds.}}
+\label{tab:main}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+Init. & Protocol & Acc & Macro-F1 & QWK & Bal. \\
+\midrule
+Random          & FT       & 0.651 & 0.586 & 0.678 & 0.583 \\
+\midrule
+ImageNet        & $k$-NN   & 0.616 & 0.522 & 0.572 & 0.519 \\
+ImageNet        & FT       & \textbf{0.755} & 0.669 & 0.820 & 0.663 \\
+\midrule
+MoCo v3         & $k$-NN   & 0.650 & 0.526 & 0.729 & 0.535 \\
+MoCo v3         & FT       & 0.680 & 0.589 & 0.785 & 0.583 \\
+\midrule
+DINO (ours)     & $k$-NN   & 0.658 & 0.569 & 0.725 & 0.567 \\
+DINO (ours)     & FT       & 0.740 & \textbf{0.695} & \textbf{0.826} & \textbf{0.690} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{DINO vs.\ MoCo~v3}
+With the same data, backbone, batch size and number of epochs, the two methods are
+close under frozen $k$-NN (QWK 0.725 vs.\ 0.729), although DINO has the higher macro-F1.
+Fine-tuning separates them: DINO leads by 0.106 macro-F1 and 0.041 QWK. MoCo~v3 improves
+on random initialisation in QWK (0.785 vs.\ 0.678) but not in macro-F1 (0.589 vs.\
+0.586), because its G3 and G5 recall stay low (Table~\ref{tab:perclass}).
+
+\paragraph{DINO vs.\ ImageNet}
+The two are effectively tied on QWK (0.826 vs.\ 0.820). ImageNet initialisation has
+slightly higher accuracy, driven by G4, the largest test class. DINO has higher macro-F1
+and balanced accuracy, driven by G5 (recall 0.457 vs.\ 0.267).
+
+\subsection{Base DINO vs.\ DINO Continued from ImageNet}
+\label{sec:res-in1k}
+
+\begin{table}[t]
+\centering
+\caption{Base DINO vs.\ DINO continued from ImageNet (Sec.~\ref{sec:dino-in1k}).
+Test: official split. Last fine-tuning epoch throughout. Bal.: balanced accuracy.}
+\label{tab:res-in1k}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccccc}
+\toprule
+Backbone & Eval. & Acc & Macro-F1 & QWK & Bal. & G5 rec. \\
+\midrule
+\multicolumn{7}{l}{\textit{Frozen $k$-NN, test (end of SSL)}} \\
+Base DINO      & $k$-NN   & 0.658 & 0.569 & 0.725 & 0.567 & \textbf{0.203} \\
+DINO from IN   & $k$-NN   & \textbf{0.690} & \textbf{0.585} & \textbf{0.765} & \textbf{0.584} & 0.159 \\
+\midrule
+\multicolumn{7}{l}{\textit{Fine-tuned, test}} \\
+Base DINO      & FT       & 0.740 & \textbf{0.695} & 0.826 & \textbf{0.690} & \textbf{0.457} \\
+DINO from IN   & FT       & \textbf{0.749} & 0.674 & \textbf{0.846} & 0.665 & 0.319 \\
+\midrule
+\multicolumn{7}{l}{\textit{Fine-tuned, \texttt{val1}}} \\
+Base DINO      & FT       & 0.754 & 0.695 & 0.799 & 0.681 & 0.414 \\
+DINO from IN   & FT       & \textbf{0.786} & \textbf{0.740} & \textbf{0.833} & \textbf{0.728} & \textbf{0.545} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-class test recall, base DINO vs.\ DINO from ImageNet (FT).}
+\label{tab:perclass-in1k}
+\begin{tabular}{lcccc}
+\toprule
+ & NC & G3 & G4 & G5 \\
+\midrule
+Base DINO      & \textbf{0.974} & \textbf{0.644} & 0.686 & \textbf{0.457} \\
+DINO from IN   & 0.967 & 0.606 & \textbf{0.767} & 0.319 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Starting from ImageNet gives better frozen features after a third of the SSL epochs
+($k$-NN QWK 0.765 vs.\ 0.725) and the highest fine-tuned test QWK of our models (0.846).
+On test, the gain comes with a loss on G5: recall falls from 0.457 to 0.319, which lowers
+macro-F1. On \texttt{val1} the G5 effect is reversed (0.545 vs.\ 0.414) and every metric
+improves. The QWK gain is therefore consistent across both splits, while the effect on
+G5 is unresolved.
+
+\subsection{Comparison with Published Results}
+\begin{table}[t]
+\centering
+\caption{Comparison with published patch-level results on SICAPv2. Top: the
+official patient-level test set (2{,}122 patches, four classes). Bottom: a different
+protocol, listed for reference only. LP: linear probe on frozen features; FT:
+fine-tune; Bal.: balanced accuracy. Ours: ViT-S/16; IN: ImageNet. --: not reported.}
+\label{tab:sota}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}
+\toprule
+Method & Pretraining data & Prot. & Bal. & QWK \\
+\midrule
+FSConv~\cite{silva2020sicapv2}        & none                      & FT & --    & 0.770 \\
+CTransPath~\cite{wang2022ctranspath}  & TCGA + PAIP (SSL)         & LP & 0.678 & 0.835 \\
+CONCH~\cite{lu2024conch}              & 1.17M image--text pairs   & LP & \textbf{0.751} & \textbf{0.846} \\
+MoCo v3 (our baseline)     & 14.8k SICAPv2             & FT & 0.583 & 0.785 \\
+DINO (ours)                & 14.8k SICAPv2             & FT & 0.690 & 0.826 \\
+DINO from IN (ours)        & IN-1k + 14.8k SICAPv2     & FT & 0.665 & \textbf{0.846} \\
+\midrule
+\multicolumn{5}{l}{\emph{Different split, 3 classes, pooled data:}} \\
+DINOv2 ViT-B/14~\cite{chaurasia2025generalised} & LVD-142M + 4 datasets & FT & -- & 0.888 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Original SICAPv2 baseline}
+The dataset authors' FSConv CNN, trained from scratch on the same patient-level
+split, reaches a test QWK of 0.77, accuracy 0.67 and macro-F1
+0.65~\cite{silva2020sicapv2}. Fine-tuned DINO exceeds it on all
+three (0.826, 0.740 and 0.695). MoCo~v3 exceeds it on QWK (0.785) but not on macro-F1
+(0.589), and the randomly initialised ViT is well below it on QWK (0.678).
+
+\paragraph{Pathology foundation models}
+CONCH~\cite{lu2024conch} reports linear-probe results on the same official test set:
+QWK 0.846 for CONCH and 0.835 for CTransPath~\cite{wang2022ctranspath}, with only a
+logistic-regression head on frozen features. Both were pretrained at a much larger
+scale: CONCH on 1.17M histopathology image--caption pairs and CTransPath on a large
+multi-organ TCGA/PAIP corpus, while our backbones see ${\sim}$14.8k patches from this
+one dataset and train in a few GPU-hours on a single consumer GPU. Our aim is
+therefore efficiency rather than state-of-the-art accuracy. CTransPath is itself
+contrastive, which shows that contrastive pretraining works well at scale.
+Base DINO is within 0.02 QWK of both models, and DINO from ImageNet equals CONCH on QWK
+(0.846). CONCH remains clearly ahead on balanced accuracy (0.751 vs.\ 0.690). The
+protocols also differ in our favour: we fine-tune the whole network, whereas they train
+only a linear head.
+
+\paragraph{Large-scale DINOv2 fine-tuning}
+Chaurasia et al.~\cite{chaurasia2025generalised} fine-tune a DINOv2 ViT-B/14 with
+registers (86.6M parameters, pretrained on 142M natural images) for Gleason pattern
+classification and report a QWK of ${\approx}0.89$ on SICAPv2. This is \emph{not} a
+like-for-like comparison, for three reasons:
+\begin{itemize}
+  \item They test on a held-out 20\% of each dataset, not the official patient-level
+        test set.
+  \item They grade three classes (GP3/4/5) after a separate benign-vs-malignant
+        classifier, so non-cancerous patches and the NC/G3 boundary are excluded.
+  \item They train on SICAPv2 pooled with three other prostate datasets (TMAZ, AGGC,
+        GC2019).
+\end{itemize}
+We list it as a reference for what large-scale pretraining with pooled labelled
+data can reach, not as a competing result.
+
+\subsection{Per-Class Analysis}
+\begin{table}[t]
+\centering
+\caption{Per-class test recall.}
+\label{tab:perclass}
+\begin{tabular}{lcccc}
+\toprule
+ & NC & G3 & G4 & G5 \\
+\midrule
+Random, FT             & 0.856 & 0.550 & 0.642 & 0.284 \\
+ImageNet, FT           & 0.944 & \textbf{0.649} & \textbf{0.794} & 0.267 \\
+MoCo v3, FT            & 0.949 & 0.445 & 0.709 & 0.228 \\
+DINO, $k$-NN (frozen)  & 0.935 & 0.476 & 0.657 & 0.203 \\
+DINO, FT               & \textbf{0.974} & 0.644 & 0.686 & \textbf{0.457} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{confusion.png}
+\caption{DINO confusion matrices: frozen $k$-NN (left) and fine-tuned (right).}
+\label{fig:confusion}
+\end{figure}
+
+Fine-tuning DINO improves recall on every class over frozen $k$-NN, most of all G5
+(0.203 to 0.457), and halves the number of cancer patches predicted as NC (187 to 93).
+Of the 551 remaining errors, 431 (78\%) are G3/G4 or G4/G5 confusions
+(Fig.~\ref{fig:confusion}). The largest relative to class size is G5 predicted as G4
+(121 of 232 patches).
+
+\subsection{Learned Representations}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../runs/dino_vits/ft/viz/tsne.png}
+\caption{t-SNE of DINO test features before (left) and after (right) fine-tuning.}
+\label{fig:tsne}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{attention.png}
+\caption{CLS self-attention maps of the DINO teacher. Attention falls mostly on
+tissue rather than background, often on gland borders and cell-dense regions, but also on
+tissue edges.}
+\label{fig:attention}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Class geometry of frozen features (test split): mean cosine similarity within
+and between Gleason classes and cosine silhouette score, next to fine-tuned macro-F1.}
+\label{tab:geometry}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Backbone & Within & Between & Silhouette & FT F1 \\
+\midrule
+MoCo v3            & 0.643 & 0.535 & 0.071 & 0.589 \\
+DINO, no KoLeo     & 0.511 & 0.378 & \textbf{0.074} & 0.665 \\
+DINO (ours)        & 0.100 & 0.031 & 0.032 & \textbf{0.695} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without labels, the frozen DINO features already separate most NC patches and group many
+G5 patches, while G3 and G4 overlap both before and after fine-tuning
+(Fig.~\ref{fig:tsne}). Table~\ref{tab:geometry} compares the class geometry of the SSL
+backbones. MoCo~v3 and DINO without KoLeo have nearly the same silhouette score. Adding
+KoLeo spreads the features out and lowers it, yet gives the best fine-tuned model.
+
+\subsection{Ablations}
+\label{sec:ablation}
+\begin{table}[t]
+\centering
+\caption{Ablations of the fine-tuned DINO model. $\beta$: KoLeo weight.}
+\label{tab:ablation}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Variant & Acc & Macro-F1 & QWK & G5 rec. \\
+\midrule
+\multicolumn{5}{l}{\textit{Test}} \\
+Base (224px, $\beta=0.1$) & \textbf{0.740} & \textbf{0.695} & \textbf{0.826} & \textbf{0.457} \\
+No KoLeo ($\beta=0$)      & 0.718 & 0.665 & 0.815 & 0.418 \\
+448px                     & 0.680 & 0.605 & 0.798 & 0.293 \\
+\midrule
+\multicolumn{5}{l}{\textit{\texttt{val1}}} \\
+Base (224px, $\beta=0.1$) & \textbf{0.754} & \textbf{0.695} & \textbf{0.799} & \textbf{0.414} \\
+No KoLeo ($\beta=0$)      & 0.751 & 0.665 & \textbf{0.799} & 0.268 \\
+448px                     & 0.749 & 0.693 & 0.785 & \textbf{0.414} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{KoLeo}
+Removing KoLeo lowers macro-F1 by 0.03 on both test and \texttt{val1}, and lowers G5
+recall on both. The effect on QWK is small (0.011 on test, none on \texttt{val1}), and
+frozen $k$-NN QWK is higher without it (0.754 vs.\ 0.725). We keep KoLeo, but
+one run per setting cannot rule out chance.
+
+\paragraph{Resolution}
+Fine-tuning at 448px is worse on every test metric. On \texttt{val1} the two resolutions
+are close, so higher resolution brings no benefit on either split.
+
+\paragraph{G5 decision bias}
+The bias selected on \texttt{val1} is $+0.1$ and leaves the test metrics unchanged to
+three decimals (evaluated with test-time augmentation).

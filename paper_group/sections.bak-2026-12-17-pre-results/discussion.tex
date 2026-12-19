@@ -1,0 +1,62 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{In-Domain Self-Supervision vs.\ ImageNet}
+\todo{After retraining: how in-domain DINO (${\sim}1\%$ of the images, no labels)
+compares with supervised ImageNet pretraining, overall and per class (G3/G4 vs.\ G5),
+and whether DINO continued from ImageNet (Sec.~\ref{sec:dino-in1k}) combines the
+strengths of both.}
+
+\subsection{Contrastive Learning vs.\ Self-Distillation}
+\label{sec:disc-contrastive}
+\todo{After retraining: compare MoCo~v3 and DINO under identical data, backbone and
+batch size. Discuss whether the false-negative argument (Sec.~\ref{sec:why-dino})
+holds: frozen-feature class geometry (within- vs.\ between-class similarity,
+silhouette), whether same-class patches share DINO prototypes, and the KoLeo
+ablation (Sec.~\ref{sec:dino}). Analysis: \texttt{runs/fn\_analysis}.}
+
+\subsection{Resolution Must Match the Pretraining Scale}
+Fine-tuning at 448px is worse than at 224px despite equal training loss. Pretraining
+saw tissue at roughly $4.4\times$--$7.7\times$ effective magnification; 448px input
+($8.75\times$) falls outside that range, and layer decay leaves the early layers
+little room to adapt. Higher resolution needs a backbone pretrained at that scale.
+
+\subsection{G5 Recall Is a Feature-Quality Problem}
+A G5 logit bias tuned on \texttt{val1} is ${\approx}0$, so the decision threshold
+is already roughly optimal, and low G5 recall reflects the representation rather
+than calibration. \todo{Update with retrained G5 recall for all initialisations;
+check that the problem is not specific to DINO.} \todo{Discuss: G5 is the
+rarest class (716 train patches), and G4/G5 differ in tissue architecture that may
+need more context than one $512^2$ patch at $10\times$.}
+
+\subsection{Label Noise}
+Many of the most confident errors are ``true G4 $\rightarrow$ predicted NC'' on
+patches that are mostly stroma. This is consistent with patch labels being inherited
+from region-level annotations. \todo{Quantify using the masks.}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item Single run per configuration, so run-to-run variance is not yet measured.
+        \todo{seeds}
+  \item SSL pretraining excludes only test-set patients, so \texttt{val1}
+        patients are seen (unlabelled) during pretraining. Hyperparameters
+        selected on \texttt{val1} may therefore be slightly optimistic; test
+        results are unaffected.
+  \item The random and ImageNet baselines use the DINO fine-tuning recipe without
+        their own hyperparameter search; MoCo~v3 received only a small recipe sweep
+        on \texttt{val1}. The random-initialisation run was still improving at
+        epoch 50 (higher final training loss than the pretrained initialisations),
+        so it is a same-budget control rather than the best a from-scratch ViT
+        could reach.
+  \item One dataset, one magnification, and a small backbone (ViT-S).
+  \item ViTs lack the inductive biases of CNNs and are data-hungry~\cite{dosovitskiy2021vit};
+        ${\sim}10^4$ patches is a small corpus for training one from scratch.
+  \item The contrastive comparison uses one method (MoCo~v3) at one batch size
+        (96); larger batches or a debiased contrastive
+        loss~\cite{chuang2020debiased} might narrow any gap.
+  \item $K=8192$ prototypes may leave many unused on a dataset of this size;
+        $K\in[1024,4096]$ is a planned ablation.
+  \item Pathology foundation models are compared only through published numbers
+        (Table~\ref{tab:sota}), not retrained or evaluated under our protocol (by
+        design: our focus is a small-compute setting).
+\end{itemize}

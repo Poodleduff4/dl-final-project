@@ -1,0 +1,39 @@
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Automated Gleason Grading}
+SICAPv2 was introduced by Silva-Rodr\'iguez et al.~\cite{silva2020sicapv2}: $512\times512$
+patches from prostate biopsies at $10\times$, labelled non-cancerous or by Gleason
+grade (G3, G4, G5), with a patient-level train/test split that has become the standard
+benchmark and that we use unchanged. Their CNN, trained from scratch, reaches a quadratic
+weighted kappa of 0.77 on the test set. Later work reports results on the same split,
+including linear probes of the pathology foundation models
+CTransPath~\cite{wang2022ctranspath} and CONCH~\cite{lu2024conch}, while others pool
+SICAPv2 with other datasets under their own splits~\cite{chaurasia2025generalised}
+(Table~\ref{tab:sota}).
+\todo{Other supervised approaches and datasets (e.g.\ PANDA).}
+
+\subsection{Contrastive Self-Supervised Learning}
+SimCLR~\cite{chen2020simclr} encodes two augmented views of each image with a shared
+encoder and minimises the InfoNCE loss, contrasting each positive pair against the
+other $2(N-1)$ views in the batch; it therefore needs large batches. MoCo~\cite{he2020moco,chen2020mocov2}
+decouples the number of negatives from the batch size by drawing keys from a momentum
+(EMA) encoder and storing them in a FIFO queue (typically 65\,536 entries).
+MoCo~v3~\cite{chen2021mocov3} removes the queue and adapts the framework to ViTs, but
+reports training instabilities in that setting. Because every other sample is a
+negative, contrastive losses also repel semantically equivalent samples, which
+biases the representation~\cite{chuang2020debiased}. In histopathology, in-domain
+contrastive pretraining outperforms ImageNet transfer~\cite{ciga2022selfsupervised,wang2022ctranspath}.
+
+\subsection{Non-Contrastive and Self-Distillation Methods}
+BYOL~\cite{grill2020byol} and DINO~\cite{caron2021dino} avoid collapse without
+negatives. DINO trains a student to match the output distribution of an EMA teacher
+over $K$ learned prototypes, preventing collapse by centring and sharpening the
+teacher output, and uses multi-crop~\cite{caron2020swav} to enforce local-to-global
+correspondence. DINOv2~\cite{oquab2023dinov2} scales this recipe and adds the KoLeo
+regulariser~\cite{sablayrolles2019koleo}. In pathology, HIPT~\cite{chen2022hipt} uses
+DINO hierarchically, a benchmark of MoCo~v2, SwAV, Barlow Twins and DINO found
+in-domain pretraining and domain-specific augmentations beneficial~\cite{kang2023benchmarking},
+and the foundation models UNI~\cite{chen2024uni} and Virchow~\cite{vorontsov2024virchow}
+are trained with DINOv2. We apply the same objective at small scale (${\sim}10^4$
+patches, one GPU) rather than as a foundation model.

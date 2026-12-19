@@ -1,0 +1,218 @@
+\section{Method}
+\label{sec:method}
+
+% ---------------------------------------------------------------------
+\subsection{Why DINO Instead of Contrastive Learning}
+\label{sec:why-dino}
+SimCLR~\cite{chen2020simclr} and MoCo~\cite{he2020moco,chen2020mocov2} optimise the
+InfoNCE objective: two augmented views of an image are pulled together and pushed
+away from the views of \emph{every other} image in the batch or memory queue, and
+these negatives are the only mechanism that prevents collapse. DINO instead avoids
+collapse through centring and sharpening of the teacher output
+(Sec.~\ref{sec:dino}) and uses no negatives. Table~\ref{tab:ssl-compare}
+summarises the differences relevant to our setting: ViT-S/16 trained from random
+initialisation on ${\sim}10^4$ unlabelled patches with a batch of 96 on one GPU.
+
+\begin{table}[t]
+\centering
+\caption{Self-supervised objectives compared for our setting.
+$^{*}$Our DINO model adds a KoLeo term (Sec.~\ref{sec:dino}) that repels each
+sample's nearest in-batch neighbour.}
+\label{tab:ssl-compare}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llll}
+\toprule
+ & SimCLR & MoCo v2 & DINO \\
+\midrule
+Collapse prevention   & in-batch neg.\ & queued neg.\ & centre + sharpen \\
+Batch-size sensitivity & high & low & low \\
+False negatives        & yes & yes & none$^{*}$ \\
+Local-to-global views  & no & no & yes (multi-crop) \\
+Sensitive hyperparams. & few & few & many \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{enumerate}
+  \item \textbf{Batch size.} SimCLR degrades at small batch sizes because the number
+        of negatives scales with the batch~\cite{chen2020simclr}; at $N=96$ each
+        anchor sees only $2(N-1)=190$ negatives. MoCo decouples negatives from the
+        batch through a momentum-encoder queue of size 65536~\cite{he2020moco}. The dataset only has $~10^4$ training patches so this queue approach cannot be utilized fully. DINO on the other hand, having
+        no negatives or queue, remains effective at small batches~\cite{caron2021dino}.
+        Our contrastive baseline, MoCo~v3~\cite{chen2021mocov3}, drops the queue and
+        uses in-batch negatives, so it faces the same constraint as SimCLR.
+  \item \textbf{False negatives.} Pushing apart semantically equivalent samples
+        biases contrastive representations~\cite{chuang2020debiased}. SICAPv2 has only
+        four classes, so in a random batch of 96 from our pretraining pool about 32\%
+        of the negatives share the anchor's Gleason class (${\approx}0.1\%$ on
+        ImageNet-1k), measured on the two thirds of the pool that have labels.
+        Same-slide tiles are rare in a shuffled batch (${\approx}1\%$ of negatives).
+        DINO has no negatives: views only need to agree on a soft prototype
+        assignment, so similar patches may share prototypes. Whether repelling
+        same-class negatives actually harms the representation is discussed in
+        Sec.~\ref{sec:disc-contrastive}.
+  \item \textbf{Local-to-global correspondence.} Gleason grading assesses glandular
+        architecture and nuclear morphology aggregated over a region. Multi-crop
+        training~\cite{caron2020swav} requires the student to predict the teacher's
+        global-view assignment from a $96^2$ local crop, favouring features that
+        encode this local structure. It is integral to DINO and cheap for a ViT: a
+        $96^2$ crop is 36 tokens versus 196 for a $224^2$ crop.
+  \item \textbf{Interpretability.} CLS self-attention of DINO-trained ViTs segments
+        salient structure without supervision~\cite{caron2021dino}, giving a
+        qualitative check that the model attends to glands and nuclei rather than
+        stain or acquisition artefacts (Fig.~\ref{fig:attention}).
+  \item \textbf{Precedent.} In-domain SSL outperforms ImageNet transfer in
+        histopathology~\cite{ciga2022selfsupervised,kang2023benchmarking}, and recent
+        pathology foundation models (UNI~\cite{chen2024uni},
+        Virchow~\cite{vorontsov2024virchow}) are trained with the DINOv2
+        objective~\cite{oquab2023dinov2}.
+\end{enumerate}
+
+The main costs are a larger set of sensitive hyperparameters (teacher temperature,
+EMA schedule, number of prototypes $K$) and the possibility of silent collapse,
+which the loss does not signal~\cite{caron2021dino}. We therefore log the feature
+standard deviation and periodic $k$-NN accuracy as collapse monitors.
+
+% ---------------------------------------------------------------------
+\subsection{Self-Distillation with No Labels}
+\label{sec:dino}
+
+DINO~\cite{caron2021dino} trains a student network $\gs$ to match the output of a
+teacher network $\gt$ with the same architecture: a ViT-S/16
+backbone~\cite{dosovitskiy2021vit} (CLS token, $d=384$) followed by a projection head
+that maps features onto $K=8192$ learned prototypes. Each image is cropped into two
+global views and $L$ local views (Sec.~\ref{sec:aug}). The teacher sees only the
+global views, the student sees all of them, and the student is trained to predict the
+teacher's soft prototype assignment of one view from every other view:
+\begin{align}
+  \mathcal{L}_{\text{DINO}} &= \frac{1}{|\mathcal{P}|}\sum_{(x^g,\,x') \in \mathcal{P}}
+  - P_t(x^g)^{\top} \log P_s(x'), \label{eq:dino} \\
+  P_t(x) &= \mathrm{softmax}\!\left(\frac{\gt(x) - c}{\tau_t}\right),
+\end{align}
+where $\mathcal{P}$ is the set of (global teacher view, different student view) pairs
+and $P_s$ is the student's softmax with temperature $\tau_s$.
+
+\paragraph{Avoiding collapse without negatives}
+Two operations on the teacher output prevent a trivial solution. \emph{Centring}
+subtracts a running mean $c$ of teacher outputs, so no single prototype dominates, and
+\emph{sharpening} uses a low teacher temperature ($\tau_t < \tau_s$), so the output
+does not become uniform.
+
+\paragraph{Teacher update}
+The teacher receives no gradients. Its weights are an exponential moving average of
+the student's, with the momentum raised from 0.996 to 1 over training. The teacher
+backbone is the one used downstream.
+
+\paragraph{KoLeo regulariser}
+Following DINOv2~\cite{oquab2023dinov2}, and unlike the original DINO, we add the KoLeo
+term~\cite{sablayrolles2019koleo} with weight $\beta=0.1$ on the student backbone features.
+It spreads features out by pushing each sample away from its nearest neighbour in the
+batch. Since that neighbour may share the sample's grade, KoLeo could act like the false
+negatives DINO otherwise avoids, so we test its effect in Sec.~\ref{sec:ablation}.
+
+% ---------------------------------------------------------------------
+\subsection{Histology-Specific Multi-Crop Augmentation}
+\label{sec:aug}
+
+Each $512\times512$ patch (10$\times$ magnification) yields 2 global crops
+($224^2$, scale $[0.32, 1]$) and $L=8$ local crops ($96^2$, scale $[0.05, 0.32]$),
+following the multi-crop strategy of~\cite{caron2020swav,caron2021dino}, which has
+also been used for DINO pretraining on histology~\cite{chen2022hipt,kang2023benchmarking}.
+We change the natural-image DINO pipeline as follows:
+\begin{itemize}
+  \item \textbf{Rotation invariance:} random horizontal and vertical flips and
+        $90^\circ$ rotations, since tissue has no canonical orientation. All 8
+        orientations of a histology patch are equally valid~\cite{liu2017metastases},
+        and this rotation--reflection symmetry has been built into pathology
+        networks~\cite{veeling2018rotation}. Vertical flips are also part of the
+        pathology-specific SSL recipe of~\cite{kang2023benchmarking}.
+  \item \textbf{HED stain jitter}~\cite{tellez2018mitosis,tellez2019quantifying}:
+        each patch is converted to haematoxylin--eosin--DAB optical-density space by
+        colour deconvolution~\cite{ruifrok2001colour}, each channel is scaled and
+        shifted ($\sigma=0.05$, $p=0.8$), and the result is converted back to RGB.
+        This simulates stain variation between labs and scanners.
+  \item \textbf{Milder colour jitter} (brightness/contrast 0.2, saturation 0.1, hue 0.05;
+        random grayscale with $p=0.1$) than for natural images, because colour carries
+        diagnostic information in H\&E. Brightness, contrast and HSV perturbations are
+        standard in histopathology~\cite{liu2017metastases,tellez2019quantifying}, and
+        stain augmentation and colour distortion interact because both change the colour
+        statistics, while random grayscale was found to help pathology
+        SSL~\cite{kang2023benchmarking}.
+  \item Gaussian blur and solarisation applied asymmetrically between the two global
+        views, as introduced in~\cite{grill2020byol} and used in~\cite{caron2021dino}.
+\end{itemize}
+\todo{Figure: example multi-crop views of one patch.}
+
+% ---------------------------------------------------------------------
+\subsection{Domain-Adaptive Pretraining from ImageNet Weights}
+\label{sec:dino-in1k}
+
+Our base model trains DINO from a random initialisation. As a second variant, we
+\emph{continue} DINO pretraining from a supervised ImageNet-1k
+checkpoint (DeiT-S~\cite{touvron2021deit}, \texttt{deit\_small\_patch16\_224.fb\_in1k}).
+DeiT-S has exactly the same ViT-S/16 architecture as our backbone, so every backbone
+weight transfers. Only the DINO projection head is initialised at random. The student
+is loaded with the ImageNet weights, the teacher starts as a copy of the student, and
+DINO then runs on the same unlabelled SICAPv2 pool with the same objective,
+augmentations and regulariser as the base model. Fine-tuning afterwards is identical
+(Sec.~\ref{sec:downstream}). Table~\ref{tab:base-vs-in1k} lists the differences.
+
+\begin{table}[t]
+\centering
+\caption{Base DINO vs.\ DINO continued from ImageNet. Settings not listed (batch 96,
+temperatures, EMA schedule, multi-crop, KoLeo, fine-tuning recipe) are identical.}
+\label{tab:base-vs-in1k}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lll}
+\toprule
+ & Base DINO & DINO from ImageNet \\
+\midrule
+Stages                  & SSL only & ImageNet sup.\ $\to$ SSL \\
+Backbone init.          & random & DeiT-S (ImageNet-1k) \\
+Pretraining images      & ${\sim}$14.8k & 1.28M + ${\sim}$14.8k \\
+SSL epochs              & 300 & 100 \\
+Peak LR (batch 256)     & $5\times10^{-4}$ & $2.5\times10^{-4}$ \\
+SSL wall-clock          & ${\sim}$6.1\,h & ${\sim}$2.4\,h \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The learning rate is halved and the schedule shortened to limit catastrophic
+forgetting of the ImageNet features. Both settings were fixed in advance, not tuned.
+
+\paragraph{Why this combination:}
+The two sources of pretraining cover each other's weaknesses:
+\begin{itemize}
+  \item \textbf{ImageNet supplies generic low-level features.} Edge, texture and
+        shape filters learned from 1.28M images are hard to learn from ${\sim}10^4$
+        patches. A ViT lacks the inductive biases of a CNN, which makes this data
+        shortage worse~\cite{dosovitskiy2021vit}.
+  \item \textbf{In-domain DINO adapts them to histology.} Self-distillation on
+        unlabelled SICAPv2 patches, with stain jitter and local-to-global multi-crop
+        (Sec.~\ref{sec:aug}), moves the features towards H\&E colour statistics,
+        glandular architecture and nuclear morphology, none of which occur in
+        natural images.
+  \item \textbf{Cheap and label-free.} Adaptation needs no extra labels and a third
+        of the base pretraining epochs, because the network does not have to learn
+        low-level vision from scratch.
+\end{itemize}
+In vision, starting self-supervised pretraining
+from an existing pretrained checkpoint rather than from scratch converges faster and
+improves accuracy across diverse target domains~\cite{reed2022hpt}. In-domain SSL is
+also known to outperform plain ImageNet transfer in
+histopathology~\cite{ciga2022selfsupervised,kang2023benchmarking}.
+
+% ---------------------------------------------------------------------
+\subsection{Downstream Classification}
+\label{sec:downstream}
+
+\paragraph{Frozen evaluation}
+Weighted $k$-NN on teacher CLS features ($k=20$, cosine similarity, temperature
+$0.07$), following~\cite{caron2021dino}. No label information is used to train the
+features.
+
+\paragraph{Fine-tuning}
+A linear head is added to the teacher backbone and the whole network is trained
+end-to-end. We use layer-wise learning-rate decay
+(0.65)~\cite{bao2022beit}, drop path 0.1, label smoothing 0.1 and class-weighted
+cross-entropy to handle class imbalance.

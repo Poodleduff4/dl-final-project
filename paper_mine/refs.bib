@@ -1,0 +1,265 @@
+% Verify all entries (pages / DOIs) before submission.
+% Journal/conference abbreviations: IEEEabrv.bib (loaded first in main.tex).
+
+% IEEEtran.bst control entry: references with more than 6 authors are
+% shortened to "first author et al.", as the IEEE template requires.
+% Activated by \bstctlcite{IEEEexample:BSTcontrol} in main.tex.
+@IEEEtranBSTCTL{IEEEexample:BSTcontrol,
+  CTLuse_forced_etal       = "yes",
+  CTLmax_names_forced_etal = "6",
+  CTLnames_show_etal       = "1"
+}
+
+@inproceedings{caron2021dino,
+  author    = {Caron, Mathilde and Touvron, Hugo and Misra, Ishan and J{\'e}gou, Herv{\'e} and Mairal, Julien and Bojanowski, Piotr and Joulin, Armand},
+  title     = {Emerging Properties in Self-Supervised Vision Transformers},
+  booktitle = {Proc. IEEE/CVF Int. Conf. Computer Vision (ICCV)},
+  pages     = {9650--9660},
+  year      = {2021}
+}
+
+@article{oquab2023dinov2,
+  author  = {Oquab, Maxime and others},
+  title   = {{DINOv2}: Learning Robust Visual Features without Supervision},
+  journal = {Transactions on Machine Learning Research},
+  year    = {2024}
+}
+
+@inproceedings{chen2020simclr,
+  author    = {Chen, Ting and Kornblith, Simon and Norouzi, Mohammad and Hinton, Geoffrey},
+  title     = {A Simple Framework for Contrastive Learning of Visual Representations},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  pages     = {1597--1607},
+  year      = {2020}
+}
+
+@inproceedings{he2020moco,
+  author    = {He, Kaiming and Fan, Haoqi and Wu, Yuxin and Xie, Saining and Girshick, Ross},
+  title     = {Momentum Contrast for Unsupervised Visual Representation Learning},
+  booktitle = {Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {9729--9738},
+  year      = {2020}
+}
+
+@inproceedings{grill2020byol,
+  author    = {Grill, Jean-Bastien and others},
+  title     = {Bootstrap Your Own Latent: A New Approach to Self-Supervised Learning},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020}
+}
+
+@inproceedings{chuang2020debiased,
+  author    = {Chuang, Ching-Yao and Robinson, Joshua and Lin, Yen-Chen and Torralba, Antonio and Jegelka, Stefanie},
+  title     = {Debiased Contrastive Learning},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020}
+}
+
+@inproceedings{dosovitskiy2021vit,
+  author    = {Dosovitskiy, Alexey and others},
+  title     = {An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2021}
+}
+
+@inproceedings{touvron2021deit,
+  author    = {Touvron, Hugo and Cord, Matthieu and Douze, Matthijs and Massa, Francisco and Sablayrolles, Alexandre and J{\'e}gou, Herv{\'e}},
+  title     = {Training Data-Efficient Image Transformers \& Distillation through Attention},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  year      = {2021}
+}
+
+@inproceedings{bao2022beit,
+  author    = {Bao, Hangbo and Dong, Li and Piao, Songhao and Wei, Furu},
+  title     = {{BEiT}: {BERT} Pre-Training of Image Transformers},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2022}
+}
+
+@inproceedings{sablayrolles2019koleo,
+  author    = {Sablayrolles, Alexandre and Douze, Matthijs and Schmid, Cordelia and J{\'e}gou, Herv{\'e}},
+  title     = {Spreading Vectors for Similarity Search},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2019}
+}
+
+@article{silva2020sicapv2,
+  author  = {Silva-Rodr{\'i}guez, Julio and Colomer, Adri{\'a}n and Sales, Mar{\'i}a A. and Molina, Rafael and Naranjo, Valery},
+  title   = {Going Deeper through the {Gleason} Scoring Scale: An Automatic End-to-End System for Histology Prostate Grading and Cribriform Pattern Detection},
+  journal = {Computer Methods and Programs in Biomedicine},
+  volume  = {195},
+  pages   = {105637},
+  year    = {2020}
+}
+
+@article{tellez2019quantifying,
+  author  = {Tellez, David and Litjens, Geert and B{\'a}ndi, P{\'e}ter and Bulten, Wouter and Bokhorst, John-Melle and Ciompi, Francesco and van der Laak, Jeroen},
+  title   = {Quantifying the Effects of Data Augmentation and Stain Color Normalization in Convolutional Neural Networks for Computational Pathology},
+  journal = {Medical Image Analysis},
+  volume  = {58},
+  pages   = {101544},
+  year    = {2019}
+}
+
+@article{ciga2022selfsupervised,
+  author  = {Ciga, Ozan and Xu, Tony and Martel, Anne Louise},
+  title   = {Self Supervised Contrastive Learning for Digital Histopathology},
+  journal = {Machine Learning with Applications},
+  volume  = {7},
+  pages   = {100198},
+  year    = {2022}
+}
+
+@article{wang2022ctranspath,
+  author  = {Wang, Xiyue and others},
+  title   = {Transformer-Based Unsupervised Contrastive Learning for Histopathological Image Classification},
+  journal = {Medical Image Analysis},
+  volume  = {81},
+  pages   = {102559},
+  year    = {2022}
+}
+
+@inproceedings{chen2022hipt,
+  author    = {Chen, Richard J. and others},
+  title     = {Scaling Vision Transformers to Gigapixel Images via Hierarchical Self-Supervised Learning},
+  booktitle = {Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {16144--16155},
+  year      = {2022}
+}
+
+@inproceedings{kang2023benchmarking,
+  author    = {Kang, Mingu and Song, Heon and Park, Seonwook and Yoo, Donggeun and Pereira, S{\'e}rgio},
+  title     = {Benchmarking Self-Supervised Learning on Diverse Pathology Datasets},
+  booktitle = {Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {3344--3354},
+  year      = {2023}
+}
+
+@misc{chen2020mocov2,
+  author = {Chen, Xinlei and Fan, Haoqi and Girshick, Ross and He, Kaiming},
+  title  = {Improved Baselines with Momentum Contrastive Learning},
+  note   = {arXiv:2003.04297},
+  year   = {2020}
+}
+
+@inproceedings{chen2021mocov3,
+  author    = {Chen, Xinlei and Xie, Saining and He, Kaiming},
+  title     = {An Empirical Study of Training Self-Supervised Vision Transformers},
+  booktitle = {Proc. IEEE/CVF Int. Conf. Computer Vision (ICCV)},
+  pages     = {9640--9649},
+  year      = {2021}
+}
+
+@inproceedings{caron2020swav,
+  author    = {Caron, Mathilde and Misra, Ishan and Mairal, Julien and Goyal, Priya and Bojanowski, Piotr and Joulin, Armand},
+  title     = {Unsupervised Learning of Visual Features by Contrasting Cluster Assignments},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {33},
+  pages     = {9912--9924},
+  year      = {2020}
+}
+
+@article{chen2024uni,
+  author  = {Chen, Richard J. and others},
+  title   = {Towards a General-Purpose Foundation Model for Computational Pathology},
+  journal = {Nature Medicine},
+  volume  = {30},
+  number  = {3},
+  pages   = {850--862},
+  year    = {2024}
+}
+
+@article{vorontsov2024virchow,
+  author  = {Vorontsov, Eugene and others},
+  title   = {A Foundation Model for Clinical-Grade Computational Pathology and Rare Cancers Detection},
+  journal = {Nature Medicine},
+  volume  = {30},
+  number  = {10},
+  pages   = {2924--2935},
+  year    = {2024}
+}
+
+% ---- Histopathology sources for the augmentations in Sec. III-C ----------
+
+@article{ruifrok2001colour,
+  author  = {Ruifrok, Arnout C. and Johnston, Dennis A.},
+  title   = {Quantification of Histochemical Staining by Color Deconvolution},
+  journal = {Analytical and Quantitative Cytology and Histology},
+  volume  = {23},
+  number  = {4},
+  pages   = {291--299},
+  year    = {2001}
+}
+
+@article{tellez2018mitosis,
+  author  = {Tellez, David and Balkenhol, Maschenka and Otte-H{\"o}ller, Irene and van de Loo, Rob and Vogels, Rob and Bult, Peter and Wauters, Carla and Vreuls, Willem and Mol, Suzanne and Karssemeijer, Nico and Litjens, Geert and van der Laak, Jeroen and Ciompi, Francesco},
+  title   = {Whole-Slide Mitosis Detection in {H\&E} Breast Histology Using {PHH3} as a Reference to Train Distilled Stain-Invariant Convolutional Networks},
+  journal = {IEEE Transactions on Medical Imaging},
+  volume  = {37},
+  number  = {9},
+  pages   = {2126--2136},
+  year    = {2018},
+  doi     = {10.1109/TMI.2018.2820199}
+}
+
+% Pages 210--218 (LNCS 11071, MICCAI 2018 Part II): check against the Springer record.
+@inproceedings{veeling2018rotation,
+  author    = {Veeling, Bastiaan S. and Linmans, Jasper and Winkens, Jim and Cohen, Taco and Welling, Max},
+  title     = {Rotation Equivariant {CNNs} for Digital Pathology},
+  booktitle = {Proc. Int. Conf. Medical Image Computing and Computer-Assisted Intervention (MICCAI)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11071},
+  pages     = {210--218},
+  publisher = {Springer},
+  year      = {2018},
+  doi       = {10.1007/978-3-030-00934-2_24}
+}
+
+@misc{liu2017metastases,
+  author = {Liu, Yun and others},
+  title  = {Detecting Cancer Metastases on Gigapixel Pathology Images},
+  note   = {arXiv:1703.02442},
+  year   = {2017}
+}
+
+% ---- Domain-adaptive / continued pretraining (Sec. III-D) ------------------
+
+@inproceedings{gururangan2020dontstop,
+  author    = {Gururangan, Suchin and Marasovi{\'c}, Ana and Swayamdipta, Swabha and Lo, Kyle and Beltagy, Iz and Downey, Doug and Smith, Noah A.},
+  title     = {Don't Stop Pretraining: Adapt Language Models to Domains and Tasks},
+  booktitle = {Proc. 58th Annu. Meeting Assoc. Computational Linguistics (ACL)},
+  pages     = {8342--8360},
+  year      = {2020},
+  doi       = {10.18653/v1/2020.acl-main.740}
+}
+
+@inproceedings{reed2022hpt,
+  author    = {Reed, Colorado J. and others},
+  title     = {Self-Supervised Pretraining Improves Self-Supervised Pretraining},
+  booktitle = {Proc. IEEE/CVF Winter Conf. Applications of Computer Vision (WACV)},
+  pages     = {2584--2594},
+  year      = {2022},
+  doi       = {10.1109/WACV51458.2022.00112}
+}
+
+@article{lu2024conch,
+  author  = {Lu, Ming Y. and Chen, Bowen and Williamson, Drew F. K. and Chen, Richard J. and Liang, Ivy and Ding, Tong and Jaume, Guillaume and Odintsov, Igor and Le, Long Phi and Gerber, Georg and Parwani, Anil V. and Zhang, Andrew and Mahmood, Faisal},
+  title   = {A Visual-Language Foundation Model for Computational Pathology},
+  journal = {Nature Medicine},
+  volume  = {30},
+  number  = {3},
+  pages   = {863--874},
+  year    = {2024},
+  doi     = {10.1038/s41591-024-02856-4}
+}
+
+@article{chaurasia2025generalised,
+  author  = {Chaurasia, Abadh K. and Harris, Helen C. and Toohey, Patrick W. and Hewitt, Alex W.},
+  title   = {A Generalised Vision Transformer-Based Self-Supervised Model for Diagnosing and Grading Prostate Cancer Using Histological Images},
+  journal = {Prostate Cancer and Prostatic Diseases},
+  volume  = {28},
+  number  = {4},
+  pages   = {918--926},
+  year    = {2025},
+  doi     = {10.1038/s41391-025-00957-w}
+}

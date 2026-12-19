@@ -1,0 +1,26 @@
+\begin{abstract}
+% Target: ~150-200 words. Problem -> approach -> key result -> takeaway.
+% IEEE template: no symbols, special characters, footnotes or math here.
+Labelled histopathology data is expensive to obtain, which makes self-supervised
+pretraining an attractive way to learn tissue representations from the unlabelled
+patches that are already available. Most self-supervised work in computational
+pathology relies on contrastive learning, which needs large batches of negative pairs
+and implicitly treats any two different patches as dissimilar, an assumption that
+breaks down when many patches show the same tissue pattern. We instead apply
+self-distillation with no labels (DINO) to the SICAPv2 prostate dataset, pretraining
+a ViT-S/16 from scratch on about 14,800 unlabelled patches on a single GPU, with
+histology-specific augmentations (stain jitter, dihedral transforms). Fine-tuned on
+the official patient-level split, the model reaches \todo{0.743} accuracy, \todo{0.696}
+macro-F1 and a quadratic weighted kappa of \todo{0.829} for four-class Gleason
+grading. This is 0.15 higher in kappa than training from scratch, and ties supervised
+ImageNet pretraining on kappa while roughly doubling recall on the rarest grade,
+Gleason~5 (0.46 vs.\ 0.27). A contrastive baseline (MoCo~v3) trained with the
+same backbone, data, batch size and epochs reaches a kappa of 0.787, with
+Gleason~5 recall of only 0.22. We also report negative results (higher input resolution,
+decision-threshold calibration) and the main remaining failure mode, Gleason~5 being confused with Gleason~4.
+\end{abstract}
+
+\begin{IEEEkeywords}
+self-supervised learning, knowledge distillation, vision transformer,
+computational pathology, Gleason grading, prostate cancer
+\end{IEEEkeywords}

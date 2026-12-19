@@ -1,0 +1,204 @@
+\section{Results}
+\label{sec:results}
+
+\note{Models are being retrained (MoCo v3 baseline, KoLeo ablation). Numbers in
+Tables~\ref{tab:main}--\ref{tab:ablation} are placeholders; results text to be
+written once runs finish.}
+
+\subsection{Comparison of Initialisations}
+\begin{table}[t]
+\centering
+\caption{Test results on the SICAPv2 official split (2{,}122 patches).
+FT: fine-tune; Bal.: balanced accuracy.
+\todo{mean $\pm$ std over seeds.}}
+\label{tab:main}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+Init. & Protocol & Acc & Macro-F1 & QWK & Bal. \\
+\midrule
+Random          & FT       & - & - & - & - \\
+ImageNet        & FT       & - & - & - & - \\
+\midrule
+MoCo v3         & $k$-NN   & - & - & - & - \\
+MoCo v3         & FT       & - & - & - & - \\
+\midrule
+DINO (ours)     & $k$-NN   & - & - & - & - \\
+DINO (ours)     & FT       & - & - & - & - \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{Results text: pretraining vs.\ random; DINO vs.\ ImageNet vs.\ MoCo v3.}
+
+\subsection{Base DINO vs.\ DINO Continued from ImageNet}
+\label{sec:res-in1k}
+
+\begin{table}[t]
+\centering
+\caption{Base DINO vs.\ DINO continued from ImageNet (Sec.~\ref{sec:dino-in1k}).
+Test: official split, last epoch. \texttt{val1}: mean of the last 5 fine-tuning
+epochs. Bal.: balanced accuracy.}
+\label{tab:res-in1k}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccccc}
+\toprule
+Backbone & Eval. & Acc & Macro-F1 & QWK & Bal. & G5 rec. \\
+\midrule
+\multicolumn{7}{l}{\textit{Frozen $k$-NN, test (end of SSL)}} \\
+Base DINO      & $k$-NN   & - & - & - & - & - \\
+DINO from IN   & $k$-NN   & - & - & - & - & - \\
+\midrule
+\multicolumn{7}{l}{\textit{Fine-tuned, test}} \\
+Base DINO      & FT       & - & - & - & - & - \\
+DINO from IN   & FT       & - & - & - & - & - \\
+\midrule
+\multicolumn{7}{l}{\textit{Fine-tuned, \texttt{val1}}} \\
+Base DINO      & FT       & - & - & - & - & - \\
+DINO from IN   & FT       & - & - & - & - & - \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-class test recall, base DINO vs.\ DINO from ImageNet (FT).}
+\label{tab:perclass-in1k}
+\begin{tabular}{lcccc}
+\toprule
+ & NC & G3 & G4 & G5 \\
+\midrule
+Base DINO      & - & - & - & - \\
+DINO from IN   & - & - & - & - \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{Results text: frozen features, fine-tuned QWK, G5 trade-off.}
+
+\subsection{Comparison with Published Results}
+\begin{table}[t]
+\centering
+\caption{Comparison with published patch-level results on SICAPv2. Top: the
+official patient-level test set (2{,}122 patches, four classes). Bottom: a different
+protocol, listed for reference only. LP: linear probe on frozen features; FT:
+fine-tune; Bal.: balanced accuracy. Ours: ViT-S/16; IN: ImageNet. --: not reported;
+-: pending retraining.}
+\label{tab:sota}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}
+\toprule
+Method & Pretraining data & Prot. & Bal. & QWK \\
+\midrule
+FSConv~\cite{silva2020sicapv2}        & none                      & FT & --    & 0.770 \\
+CTransPath~\cite{wang2022ctranspath}  & TCGA + PAIP (SSL)         & LP & 0.678 & 0.835 \\
+CONCH~\cite{lu2024conch}              & 1.17M image--text pairs   & LP & 0.751 & 0.846 \\
+MoCo v3 (ours)             & 14.8k SICAPv2             & FT & - & - \\
+DINO (ours)                & 14.8k SICAPv2             & FT & - & - \\
+DINO from IN (ours)          & IN-1k + 14.8k SICAPv2     & FT & - & - \\
+\midrule
+\multicolumn{5}{l}{\emph{Different split, 3 classes, pooled data:}} \\
+DINOv2 ViT-B/14~\cite{chaurasia2025generalised} & LVD-142M + 4 datasets & FT & -- & 0.888 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Original SICAPv2 baseline}
+The dataset authors' FSConv CNN, trained from scratch on the same patient-level
+split, reaches a test QWK of 0.77, accuracy 0.67 and macro-F1
+0.65~\cite{silva2020sicapv2}. \todo{Compare our retrained models to this baseline.}
+
+\paragraph{Pathology foundation models}
+CONCH~\cite{lu2024conch} reports linear-probe results on the same official test set:
+QWK 0.846 for CONCH and 0.835 for CTransPath~\cite{wang2022ctranspath}, with only a
+logistic-regression head on frozen features. Both were pretrained at a much larger
+scale: CONCH on 1.17M histopathology image--caption pairs and CTransPath on a large
+multi-organ TCGA/PAIP corpus, while our backbones see ${\sim}$14.8k patches from this
+one dataset and train in a few GPU-hours on a single consumer GPU. Our aim is
+therefore efficiency rather than state-of-the-art accuracy. CTransPath is itself
+contrastive, which shows that contrastive pretraining works well at scale.
+\todo{Compare our retrained models to these numbers (gap in QWK and balanced
+accuracy).}
+
+\paragraph{Large-scale DINOv2 fine-tuning}
+Chaurasia et al.~\cite{chaurasia2025generalised} fine-tune a DINOv2 ViT-B/14 with
+registers (86.6M parameters, pretrained on 142M natural images) for Gleason pattern
+classification and report a QWK of ${\approx}0.89$ on SICAPv2. This is \emph{not} a
+like-for-like comparison, for three reasons:
+\begin{itemize}
+  \item They test on a held-out 20\% of each dataset, not the official patient-level
+        test set.
+  \item They grade three classes (GP3/4/5) after a separate benign-vs-malignant
+        classifier, so non-cancerous patches and the NC/G3 boundary are excluded.
+  \item They train on SICAPv2 pooled with three other prostate datasets (TMAZ, AGGC,
+        GC2019).
+\end{itemize}
+We list it as a reference for what large-scale pretraining with pooled labelled
+data can reach, not as a competing result.
+
+\subsection{Per-Class Analysis}
+\begin{table}[t]
+\centering
+\caption{Per-class test recall.}
+\label{tab:perclass}
+\begin{tabular}{lcccc}
+\toprule
+ & NC & G3 & G4 & G5 \\
+\midrule
+Random, FT             & - & - & - & - \\
+ImageNet, FT           & - & - & - & - \\
+MoCo v3, FT            & - & - & - & - \\
+DINO, $k$-NN (frozen)  & - & - & - & - \\
+DINO, FT               & - & - & - & - \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{confusion.png}
+\caption{Confusion matrices: frozen $k$-NN (left) and fine-tuned (right).}
+\label{fig:confusion}
+\end{figure}
+
+\todo{Results text: per-class errors, adjacent-grade confusions.}
+
+\subsection{Learned Representations}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{tsne.png}
+\caption{t-SNE of test features before (frozen SSL) and after fine-tuning.}
+\label{fig:tsne}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{attention.png}
+\caption{CLS self-attention maps of the DINO teacher. \todo{describe what it
+attends to (glands / nuclei / lumen?)}}
+\label{fig:attention}
+\end{figure}
+
+\todo{Results text: t-SNE and attention maps; class geometry of MoCo vs.\ DINO
+features (\texttt{runs/fn\_analysis}).}
+
+\subsection{Ablations}
+\label{sec:ablation}
+\begin{table}[t]
+\centering
+\caption{Ablations (fine-tuned DINO init., test split).}
+\label{tab:ablation}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Variant & Acc & Macro-F1 & QWK & G5 rec. \\
+\midrule
+Base (224px, KoLeo $\beta=0.1$) & - & - & - & - \\
+No KoLeo ($\beta=0$)            & - & - & - & - \\
+448px                           & - & - & - & - \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{Results text: KoLeo ablation, resolution, G5 decision bias.}

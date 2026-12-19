@@ -1,0 +1,108 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{In-Domain Self-Supervision vs.\ ImageNet}
+With about 1\% of the images and no labels, in-domain DINO matches supervised ImageNet
+pretraining on QWK and macro-F1. The two make different errors: ImageNet initialisation is
+better on G4 and DINO on G5. Continuing DINO from ImageNet weights gives the highest QWK, but on
+the test split its G4 and G5 recall fall between those of the two. It improves agreement overall
+without keeping base DINO's advantage on G5.
+
+\subsection{Contrastive Learning vs.\ Self-Distillation}
+\label{sec:disc-contrastive}
+DINO is the better pretraining method here after fine-tuning, but we cannot attribute
+this to false negatives (Sec.~\ref{sec:why-dino}). The evidence from frozen features is
+mixed. MoCo~v3 has a higher silhouette score than DINO (0.071 vs.\ 0.032,
+Table~\ref{tab:geometry}), while DINO has a higher $k$-NN macro-F1 (0.569 vs.\ 0.526,
+Table~\ref{tab:main}) and its features cluster better by class: with $k$-means on the test
+features ($k=688$), same-class patches share a cluster $36.1\times$ as often as
+different-class patches, compared with $19.6\times$ for MoCo~v3. The methods also differ
+in multi-crop training, optimisation schedule and MoCo~v3's frozen patch embedding.
+Isolating the effect of false negatives would require retraining MoCo~v3 with same-class
+negatives masked, which we leave to future work.
+
+\subsection{Trade-Offs of Choosing DINO}
+\label{sec:disc-tradeoffs}
+\begin{table}[t]
+\centering
+\caption{Measured trade-offs, DINO vs.\ MoCo~v3 (300 SSL epochs, batch 96, one GPU;
+test split). Fine-tuned rows: mean $\pm$ std over three seeds.}
+\label{tab:tradeoffs}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+ & MoCo v3 & DINO (ours) \\
+\midrule
+SSL wall-clock             & \textbf{4.9\,h} & 6.1\,h \\
+Frozen $k$-NN QWK          & \textbf{0.729} & 0.725 \\
+Frozen $k$-NN macro-F1     & 0.526 & \textbf{0.569} \\
+Fine-tuned QWK             & 0.790\sd{.010} & \textbf{0.825}\sd{.011} \\
+Fine-tuned macro-F1        & 0.605\sd{.010} & \textbf{0.683}\sd{.010} \\
+Fine-tuned G4 recall       & \textbf{0.714}\sd{.009} & 0.688\sd{.026} \\
+Fine-tuned G5 recall       & 0.254\sd{.031} & \textbf{0.457}\sd{.024} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Choosing DINO over a contrastive method has costs (Table~\ref{tab:tradeoffs}).
+Pretraining took about 25\% longer than MoCo~v3 in our setup. DINO is also more
+complex: it needs multi-crop views, centring, a teacher-temperature schedule and a
+prototype count, and we add KoLeo. Its benefit also depends on the downstream protocol. With
+frozen features it has no advantage in QWK, so a contrastive method may be a reasonable
+choice if the backbone will not be fine-tuned. With fine-tuning, DINO is clearly better on
+every overall metric and raises G5 recall from 0.254 to 0.457. Its mean G4 recall is slightly
+lower, but the per-seed ranges overlap. We consider this
+worth the extra cost, because G5 is the most aggressive pattern and the rarest class.
+
+We did not train SimCLR. Our argument against it at this batch size
+(Sec.~\ref{sec:why-dino}) rests on published results; MoCo~v3, which also relies on
+in-batch negatives, is our only contrastive baseline.
+
+\subsection{Resolution Must Match the Pretraining Scale}
+Fine-tuning at 448px is worse on test than at 224px despite equal training loss. A likely
+cause is scale. Pretraining
+saw tissue at roughly $4.4\times$--$7.7\times$ effective magnification; 448px input
+($8.75\times$) falls outside that range, and layer decay leaves the early layers
+little room to adapt. Higher resolution needs a backbone pretrained at that scale.
+
+\subsection{G5 Recall Is a Feature-Quality Problem}
+A G5 logit bias tuned on \texttt{val1} is ${\approx}0$, so the decision threshold
+is already roughly optimal, and low G5 recall reflects the representation rather
+than calibration. The problem is not specific to DINO, whose test recall of
+0.457 compares with 0.254--0.359 for random, ImageNet, MoCo~v3 and DINO-from-ImageNet
+initialisation. \todo{Discuss: G5 is the
+rarest class (716 train patches), and G4/G5 differ in tissue architecture that may
+need more context than one $512^2$ patch at $10\times$.}
+
+\subsection{Label Noise}
+Many of the most confident errors are ``true G4 $\rightarrow$ predicted NC'' on
+patches that are mostly stroma. This is consistent with patch labels being inherited
+from region-level annotations. \todo{Quantify using the masks.}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item Only fine-tuning was repeated, with three seeds. Each backbone was pretrained once,
+        so differences between pretraining methods may partly reflect variation between
+        pretraining runs. Frozen-feature, \texttt{val1} and 448px results are single runs.
+  \item SSL pretraining excludes only test-set patients, so \texttt{val1}
+        patients are seen (unlabelled) during pretraining. Hyperparameters
+        selected on \texttt{val1} may therefore be slightly optimistic; test
+        results are unaffected.
+  \item The random and ImageNet baselines use the DINO fine-tuning recipe without
+        their own hyperparameter search; MoCo~v3 received only a small recipe sweep
+        on \texttt{val1}. The random-initialisation run was still improving at
+        epoch 50 (higher final training loss than the pretrained initialisations),
+        so it is a same-budget control rather than the best a from-scratch ViT
+        could reach.
+  \item One dataset, one magnification, and a small backbone (ViT-S).
+  \item ViTs lack the inductive biases of CNNs and are data-hungry~\cite{dosovitskiy2021vit};
+        ${\sim}10^4$ patches is a small corpus for training one from scratch.
+  \item The contrastive comparison uses one method (MoCo~v3) at one batch size
+        (96); larger batches or a debiased contrastive
+        loss~\cite{chuang2020debiased} might narrow any gap.
+  \item $K=8192$ prototypes may leave many unused on a dataset of this size;
+        $K\in[1024,4096]$ is a planned ablation.
+  \item Pathology foundation models are compared only through published numbers
+        (Table~\ref{tab:sota}), not retrained or evaluated under our protocol (by
+        design: our focus is a small-compute setting).
+\end{itemize}
