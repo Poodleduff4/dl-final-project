@@ -28,3 +28,12 @@ runs/
 
 # Editor
 .zed/
+
+# Papers, notes, and LaTeX templates (kept locally, not tracked)
+paper_group/
+paper_mine/
+conference-latex-template/
+IEEEtranBST2/
+*.pdf
+*.md
+!README.md
